@@ -406,6 +406,11 @@ var RSVP_DEADLINE_MS = Date.parse("2027-02-10T23:59:59.999+07:00");
 function rsvpDeadlinePassed_() {
   return Date.now() > RSVP_DEADLINE_MS;
 }
+function normalizeRsvpVenue_(value) {
+  var raw=String(value||"").split(",").map(function(item){return item.trim();});
+  if (!raw.length || raw.some(function(item){return item!=="Vinh" && item!=="HCM";})) return "";
+  return ["Vinh","HCM"].filter(function(venue){return raw.indexOf(venue)!==-1;}).join(", ");
+}
 function getRecordedReply_(record) {
   var answer = String(record[7] || "").trim();
   var answered = answer === "Có" || answer === "Không";
@@ -413,8 +418,7 @@ function getRecordedReply_(record) {
     responded:answered,
     attending:answer === "Có" ? "yes" : answer === "Không" ? "no" : null,
     partySize:answer === "Có" ? Number(record[8] || 0) : 0,
-    venue:answer === "Có" && (record[24] === "Vinh" || record[24] === "HCM")
-      ? record[24] : ""
+    venue:answer === "Có" ? normalizeRsvpVenue_(record[24]) : ""
   };
 }
 function json_(obj) {
@@ -598,11 +602,11 @@ function doPost(e) {
   var p=(e&&e.parameter)||{};
   var invite=String(p.invite||"").trim();
   var attending=String(p.attending||"").trim();
-  var venue=String(p.venue||"").trim();
+  var venue=normalizeRsvpVenue_(p.venue);
   var receipt=String(p.receipt||"").trim();
   if (!/^[a-z0-9][a-z0-9-]{1,75}$/.test(invite) ||
       !/^(yes|no)$/.test(attending) ||
-      (attending==="yes" && venue!=="Vinh" && venue!=="HCM") ||
+      (attending==="yes" && !venue) ||
       !/^[a-zA-Z0-9-]{8,100}$/.test(receipt))
     return json_({ok:false,error:"invalid_parameters"});
 

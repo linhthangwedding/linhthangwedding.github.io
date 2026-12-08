@@ -252,7 +252,18 @@ const yesBranch=document.getElementById("yesBranch");
 const noBranch=document.getElementById("noBranch");
 const partySizeField= document.querySelector('#yesBranch [name="party_size"]');
 const venueFieldset=document.getElementById("rsvpVenueFieldset");
-const venueRadios=[...document.querySelectorAll('input[name="venue"]')];
+const venueInputs=[...document.querySelectorAll('input[name="venue"]')];
+function selectedVenues(value) {
+  const values=Array.isArray(value)?value:String(value||"").split(",");
+  if (values.some(item=>!["Vinh","HCM"].includes(String(item).trim()))) return [];
+  return ["Vinh","HCM"].filter(venue=>values.some(item=>String(item).trim()===venue));
+}
+function refreshVenueValidity() {
+  const needsVenue=document.querySelector('input[name="attending"][value="yes"]').checked;
+  const missing=needsVenue && !venueInputs.some(option=>option.checked);
+  venueInputs[0].setCustomValidity(missing?copy[lang].venueRequired:"");
+}
+venueInputs.forEach(option=>option.addEventListener("change",refreshVenueValidity));
 function refreshPartyConfirmation() {
   const value=Number(partySizeField.value);
   const el=document.getElementById("partyConfirmation");
@@ -268,10 +279,11 @@ document.querySelectorAll('input[name="attending"]').forEach(r=>r.addEventListen
   partySizeField.disabled=!yes;
   partySizeField.required=yes;
   venueFieldset.disabled=!yes;
-  venueRadios.forEach(option=>{
+  venueInputs.forEach(option=>{
     option.disabled=!yes;
-    option.required=yes;
+    option.required=false;
   });
+  refreshVenueValidity();
   refreshPartyConfirmation();
 }));
 partySizeField.addEventListener("input",refreshPartyConfirmation);
@@ -386,14 +398,15 @@ function refreshRsvpPanel() {
     !rsvpDeadlinePassed() && !submissionUncertain;
   rsvpEditControls.classList.toggle("hidden", !canChange);
   const showCalendar = closed && confirmed && rsvpView.attending === "yes" &&
-    (rsvpView.venue === "HCM" || rsvpView.venue === "Vinh");
+    selectedVenues(rsvpView.venue).length > 0;
   if (showCalendar) {
-    const isVinh = rsvpView.venue === "Vinh";
-    rsvpCalendarButton.href = isVinh
-      ? "https://linhthangwedding.github.io/assets/linh-thang-wedding-vinh.ics"
-      : "https://linhthangwedding.github.io/assets/linh-thang-wedding.ics";
-    rsvpCalendarButton.download = isVinh
-      ? "Linh-Thang-Wedding-Vinh.ics" : "Linh-Thang-Wedding.ics";
+    const venues=selectedVenues(rsvpView.venue);
+    const both=venues.length===2;
+    const isVinh=venues[0]==="Vinh";
+    rsvpCalendarButton.href = "https://linhthangwedding.github.io/assets/" +
+      (both?"linh-thang-wedding-both.ics":isVinh?"linh-thang-wedding-vinh.ics":"linh-thang-wedding.ics");
+    rsvpCalendarButton.download = both?"Linh-Thang-Wedding-Both.ics":
+      isVinh?"Linh-Thang-Wedding-Vinh.ics":"Linh-Thang-Wedding.ics";
   }
   rsvpEditButton.classList.toggle("hidden", !canChange);
   rsvpCalendarButton.classList.toggle("hidden", !showCalendar);
@@ -409,15 +422,15 @@ function refreshRsvpPanel() {
   rsvpClosedMessage.textContent = copy[lang][key]
     .replace("{name}", inviteDisplayName || (lang === "vi" ? "anh/chị/bạn" : "friend"))
     .replace("{count}", String(rsvpView.partySize));
-  const selectedVenue = rsvpView.venue === "Vinh" ? copy[lang].venueVinh :
-    rsvpView.venue === "HCM" ? copy[lang].venueHCM : "";
+  const selectedVenue = selectedVenues(rsvpView.venue)
+    .map(venue=>venue==="Vinh"?copy[lang].venueVinh:copy[lang].venueHCM).join(" / ");
   const showVenue = confirmed && rsvpView.attending === "yes" && Boolean(selectedVenue);
   rsvpVenueSummary.classList.toggle("hidden", !showVenue);
   rsvpSeeYou.classList.toggle("hidden", !showVenue);
   rsvpVenueSummary.textContent = selectedVenue ? copy[lang].venueSummary.replace("{venue}",selectedVenue) : "";
 }
 function closeRsvp(kind, attending, count, venue) {
-  const selectedVenue = attending === "yes" && ["Vinh","HCM"].includes(venue) ? venue : "";
+  const selectedVenue = attending === "yes" ? selectedVenues(venue).join(", ") : "";
   rsvpView = {kind, attending:attending || null, partySize:Number(count)||0,venue:selectedVenue};
   if (kind === "responded") {
     savedRsvp = {...rsvpView};
@@ -437,7 +450,7 @@ rsvpEditButton.addEventListener("click", () => {
     'input[name="attending"][value="' + savedRsvp.attending + '"]'
   );
   savedChoice.checked = true;
-  venueRadios.forEach(option=>{option.checked=option.value===savedRsvp.venue;});
+  venueInputs.forEach(option=>{option.checked=selectedVenues(savedRsvp.venue).includes(option.value);});
   partySizeField.value = String(savedRsvp.partySize || 1);
   savedChoice.dispatchEvent(new Event("change", {bubbles:true}));
   refreshRsvpPanel();
@@ -601,7 +614,8 @@ document.getElementById("rsvpForm").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const button = form.querySelector('button[type="submit"]');
-  const data = Object.fromEntries(new FormData(form).entries());
+  const formData = new FormData(form);
+  const data = Object.fromEntries(formData.entries());
   if (!inviteCode || !inviteDisplayName || !inviteReady || rsvpView.kind !== "open" || submissionUncertain) {
     showRSVPStatus("missingInvite");
     return;
@@ -616,10 +630,10 @@ document.getElementById("rsvpForm").addEventListener("submit", async event => {
   }
   if (!["yes", "no"].includes(data.attending)) return;
   const people=data.attending==="yes" ? Number(data.party_size) : 0;
-  const venue=data.attending==="yes" ? String(data.venue||"") : "";
-  if (data.attending==="yes" && !["Vinh","HCM"].includes(venue)) {
+  const venue=data.attending==="yes" ? selectedVenues(formData.getAll("venue")).join(", ") : "";
+  if (data.attending==="yes" && !selectedVenues(venue).length) {
     showRSVPStatus("venueRequired");
-    venueRadios[0].focus();
+    venueInputs[0].focus();
     return;
   }
   if (data.attending==="yes" &&
