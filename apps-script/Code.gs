@@ -382,7 +382,7 @@ function locateGuest_(book, record) {
     var rowNumber=hits[k].getRow();
     var row=sheet.getRange(rowNumber,1,1,width).getDisplayValues()[0];
     var link=String(row[linkCol]||"").trim();
-    var parsed=link.match(/^https:\/\/linhthangwedding\.github\.io\/\?i=([a-z0-9-]{2,76})(?:&to=[^#\s]*)?$/);
+    var parsed=link.match(/^https:\/\/linhthangwedding\.github\.io\/\?i=([a-z0-9-]{2,76})(?:&to=[^#&\s]*)?(?:&(?:vn|en)(?:=)?)?$/);
     if(!parsed || parsed[1] !== slug || !String(row[nameCol]||"").trim())
       continue;
     if(match) return null; // Never resolve a duplicated guest link.
