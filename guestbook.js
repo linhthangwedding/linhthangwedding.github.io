@@ -96,7 +96,6 @@
   }
   function open(){
     returnFocus=document.activeElement;savedScroll=window.scrollY;
-    if(!name.value.trim()&&typeof inviteDisplayName==="string")name.value=inviteDisplayName.slice(0,80);
     if(feedbackKind!=="success")status("");
     dialog.showModal();document.documentElement.classList.add("guestbook-is-open");
     (name.value.trim()?message:name).focus({preventScroll:true});
@@ -124,7 +123,7 @@
       const data=await request(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pending)});
       if(data.saved!==true||!validEntry(data.entry)||data.entry.id!==pending.id)throw new Error("unconfirmed");
       writeVersion++;entries=[data.entry,...entries.filter(e=>e.id!==data.entry.id)];stateKey="empty";loaded=true;pending=null;
-      message.value="";el("guestbookCounter").textContent="0 / 1000";status("success","success");list.scrollTop=0;
+      name.value="";message.value="";el("guestbookCounter").textContent="0 / 1000";status("success","success");list.scrollTop=0;
       load();
     }catch(error){status(error.status===429?"rateLimit":error.status===400?"invalid":"error","error");}
     finally{busy=false;name.readOnly=false;message.readOnly=false;translate();}
