@@ -49,21 +49,19 @@ button,input,textarea{font:inherit}
 .lang-btn.active{color:var(--ink);border-bottom:1px solid #7e9fb3}
 
 .hero{
-  min-height:590px;
   display:grid;
   grid-template-columns:52% 48%;
-  background:#ffffff;
+  background:#faf5f1;
 }
 .hero-photo{
   position:relative;
-  min-height:590px;
-  overflow:hidden;
+  min-width:0;
+  align-self:center;
 }
+/* Let the full watercolour set its height in both layouts. */
 .hero-photo img{
   width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center 64%;
+  height:auto;
   display:block;
   filter:none;
 }
@@ -422,9 +420,7 @@ footer{
 
 @media(max-width:760px){
   .topbar{width:100%;top:14px;padding:0 18px}
-  .hero{grid-template-columns:1fr;min-height:0}
-  .hero-photo{height:480px;min-height:0}
-  .hero-photo img{object-position:center 68%}
+  .hero{grid-template-columns:minmax(0,1fr)}
   .photo-wash{background:none}
   .hero-copy{padding:46px 22px 70px}
   .hero h1{font-size:60px}
