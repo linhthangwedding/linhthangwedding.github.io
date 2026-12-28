@@ -148,6 +148,50 @@
   <link rel="stylesheet" href="guestbook.css?v=20261116b">
 </head>
 <body>
+  <audio id="weddingAudio" src="assets/i-do-911.m4a?v=faststart-20261228" preload="auto" loop playsinline hidden></audio>
+  <script>
+  // Handle the first tap even while the invitation scripts are loading.
+  (() => {
+    const audio = document.getElementById("weddingAudio");
+    try { audio.volume = 0.2; } catch (_) { /* Some devices use system volume. */ }
+    let pausedByGuest = false;
+    let attempt = 0;
+    async function start() {
+      const current = ++attempt;
+      try {
+        if (audio.error) audio.load();
+        await audio.play();
+      } catch (error) {
+        if (current !== attempt || pausedByGuest || !audio.paused) return;
+        audio.dataset.status = error.name === "NotAllowedError" || error.name === "AbortError"
+          ? "musicAutoplayBlocked" : "musicUnavailable";
+        audio.dispatchEvent(new Event("playbackstatus"));
+      }
+    }
+    function interact(event) {
+      if (event.target.closest?.("#vinylPlayButton")) {
+        // A tap on the record also produces a click. Toggle exactly once.
+        if (event.type !== "click") return;
+        pausedByGuest = !audio.paused && !audio.ended;
+        if (pausedByGuest) {
+          ++attempt;
+          audio.pause();
+        } else {
+          start();
+        }
+        return;
+      }
+      if (pausedByGuest || !audio.paused) return;
+      if (event.type === "keydown" && (event.ctrlKey || event.metaKey || event.altKey ||
+          ["Tab", "Escape", "Shift", "Control", "Alt", "Meta"].includes(event.key))) return;
+      start();
+    }
+    for (const type of ["touchend", "pointerup", "click", "keydown"]) {
+      document.addEventListener(type, interact, {capture:true, passive:true});
+    }
+    start();
+  })();
+  </script>
 <main class="site-shell">
 
   <header class="topbar">
@@ -169,8 +213,8 @@
       <div class="vinyl-player" id="vinylPlayer">
         <div class="turntable-deck">
           <div class="turntable-arm" aria-hidden="true"></div>
-          <button class="vinyl-play-button" id="vinylPlayButton" type="button" disabled
-            aria-label="Play I Think They Call This Love (Cover)" data-i18n-aria-label="musicPlayLabel" aria-pressed="false">
+          <button class="vinyl-play-button" id="vinylPlayButton" type="button"
+            aria-label="Play I Do – 911" data-i18n-aria-label="musicPlayLabel" aria-pressed="false">
             <span class="vinyl-disc" aria-hidden="true"><span class="vinyl-disc-label">L&nbsp;&nbsp;T</span></span>
             <span class="vinyl-control" aria-hidden="true">
               <svg class="vinyl-icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m9 6 10 6-10 6z"/></svg>
@@ -445,7 +489,7 @@ Linh &amp; Thang ♡</p>
     <button class="btn primary" id="guestbookSend" type="submit" data-gb-copy="send">Send my wish</button>
   </form>
 </dialog>
-<script src="script.js?v=single-celebration-20261228"></script>
+<script src="script.js?v=tap-music-20261228"></script>
 <script src="guestbook.js?v=manual-signature-20261223"></script>
 </body>
 </html>

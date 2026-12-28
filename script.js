@@ -734,10 +734,8 @@ resolveInviteName();
     musicUnavailable: "Music unavailable. Please reload the page."
   });
 
-  const audio = new Audio("assets/i-do-911.m4a");
-  audio.preload = "auto";
-  audio.loop = true;
-  audio.volume = 0.2;
+  const audio = document.getElementById("weddingAudio");
+  if (!audio) return;
 
   function message(key) {
     status.dataset.i18n = key;
@@ -754,48 +752,13 @@ resolveInviteName();
     message(playing ? "musicPlaying" : "musicPaused");
   }
 
-  let playAttempt = 0;
-  async function play() {
-    const attempt = ++playAttempt;
-    try {
-      audio.volume = 0.2;
-      await audio.play();
-    } catch (error) {
-      if (attempt !== playAttempt) return;
-      message(error.name === "NotAllowedError"
-        ? "musicAutoplayBlocked" : "musicUnavailable");
-    }
-  }
-
-  // If opening the page cannot start sound, use the first ordinary interaction.
-  // The record keeps its own play/pause behavior, including keyboard activation.
-  function startOnInteraction(event) {
-    if (button.contains(event.target)) return;
-    if (event.type === "keydown" &&
-        (event.ctrlKey || event.metaKey || event.altKey ||
-         ["Tab", "Escape", "Shift", "Control", "Alt", "Meta"].includes(event.key))) return;
-    if (audio.paused) play();
-  }
-  function stopInteractionFallback() {
-    document.removeEventListener("click", startOnInteraction);
-    document.removeEventListener("keydown", startOnInteraction);
-  }
-  document.addEventListener("click", startOnInteraction);
-  document.addEventListener("keydown", startOnInteraction);
-  audio.addEventListener("playing", stopInteractionFallback);
-
-  button.disabled = false;
-  button.addEventListener("click", () => {
-    if (audio.paused) play();
-    else audio.pause();
-  });
+  audio.addEventListener("playbackstatus", () => message(audio.dataset.status));
   audio.addEventListener("playing", update);
   audio.addEventListener("pause", update);
   audio.addEventListener("error", () => message("musicUnavailable"));
 
   update();
-  message("musicTryingAutoplay");
-  play();
+  if (audio.paused) message(audio.dataset.status || "musicTryingAutoplay");
 })();
 // Shared polaroid hearts. The API receives only a random browser token;
 // invitation codes and guest names never accompany a photo-heart request.
