@@ -253,6 +253,7 @@ const noBranch=document.getElementById("noBranch");
 const partySizeField= document.querySelector('#yesBranch [name="party_size"]');
 const venueFieldset=document.getElementById("rsvpVenueFieldset");
 const venueInputs=[...document.querySelectorAll('input[name="venue"]')];
+// Older confirmations may list both celebrations. New replies must select one.
 function selectedVenues(value) {
   const values=Array.isArray(value)?value:String(value||"").split(",");
   if (values.some(item=>!["Vinh","HCM"].includes(String(item).trim()))) return [];
@@ -281,7 +282,7 @@ document.querySelectorAll('input[name="attending"]').forEach(r=>r.addEventListen
   venueFieldset.disabled=!yes;
   venueInputs.forEach(option=>{
     option.disabled=!yes;
-    option.required=false;
+    option.required=yes;
   });
   refreshVenueValidity();
   refreshPartyConfirmation();
@@ -450,7 +451,7 @@ rsvpEditButton.addEventListener("click", () => {
     'input[name="attending"][value="' + savedRsvp.attending + '"]'
   );
   savedChoice.checked = true;
-  venueInputs.forEach(option=>{option.checked=selectedVenues(savedRsvp.venue).includes(option.value);});
+  venueInputs.forEach(option=>{option.checked=option.value===savedRsvp.venue;});
   partySizeField.value = String(savedRsvp.partySize || 1);
   savedChoice.dispatchEvent(new Event("change", {bubbles:true}));
   refreshRsvpPanel();
@@ -630,8 +631,9 @@ document.getElementById("rsvpForm").addEventListener("submit", async event => {
   }
   if (!["yes", "no"].includes(data.attending)) return;
   const people=data.attending==="yes" ? Number(data.party_size) : 0;
-  const venue=data.attending==="yes" ? selectedVenues(formData.getAll("venue")).join(", ") : "";
-  if (data.attending==="yes" && !selectedVenues(venue).length) {
+  const choices=formData.getAll("venue");
+  const venue=data.attending==="yes" && choices.length===1 ? choices[0] : "";
+  if (data.attending==="yes" && !["Vinh","HCM"].includes(venue)) {
     showRSVPStatus("venueRequired");
     venueInputs[0].focus();
     return;
